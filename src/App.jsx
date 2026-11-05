@@ -77,10 +77,9 @@ function App() {
 
   return (
     <>
-      <main className='m-6 p-4 rounded-2xl outline-4 outline-slate-700'>
+      <main className='m-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl p-3 outline-4 outline-slate-700 sm:m-6 sm:p-4'>
         <form
-          className='flex flex-col max-w-md mx-auto space-y-6'
-          style={{minHeight: '100%'}}
+          className='mx-auto flex min-h-0 w-full max-w-md flex-1 flex-col gap-6'
           onSubmit={(e) => {
             e.preventDefault();
               translate()
@@ -88,13 +87,13 @@ function App() {
         >
 
           {/* Note */}
-          <div className='border-dotted border-2 border-sky-800 rounded-lg font-medium text-gray-600 text-xl p-4 mb-6'>
+          <div className='mb-6 rounded-lg border-2 border-dotted border-sky-800 p-4 text-base font-medium text-gray-600 sm:text-xl'>
             Select the language you 
             want to translate into, type your text and hit send!
           </div>
 
           {/* messages section*/}
-          <div className='space-y-4'>
+          <div className='min-h-0 flex-1 space-y-4 overflow-y-auto'>
           {/* messages */}
             {messages.map(item => (
 
@@ -125,7 +124,7 @@ function App() {
             </div>}
 
           {/* user source text + send button */}
-          <div className='space-y-5'>
+          <div className='mt-auto space-y-5'>
             <div className='relative'>
               <textarea
                 id='source-text'
@@ -134,7 +133,7 @@ function App() {
                 onChange={(event) => setSourceText(event.target.value)}
                 placeholder=''
                 rows={3}
-                className='block min-h-28 w-full resize-none rounded-2xl border-3 border-slate-500 bg-slate-50 p-4 pr-16 text-xl font-semibold text-slate-800 outline-none transition focus:border-sky-700 focus:ring-2 focus:ring-sky-200'
+                className='block min-h-28 w-full resize-none rounded-2xl border-3 border-slate-500 bg-slate-50 p-4 pr-16 text-base font-semibold text-slate-800 outline-none transition focus:border-sky-700 focus:ring-2 focus:ring-sky-200 sm:text-xl'
                 aria-label='Text to translate'
                 required
               />
@@ -150,7 +149,7 @@ function App() {
             </div>
 
             {/* language selection row */}
-            <div className='relative mt-6 flex items-center gap-1'>
+            <div className='relative mt-6 flex min-w-0 items-center gap-1'>
               <button
                 type='button'
                 onClick={() => scrollLanguages(-1)}
@@ -160,8 +159,8 @@ function App() {
                 <ChevronLeftIcon className='size-5' />
               </button>
 
-              <div ref={languageRowRef} className='min-w-0 flex-1 overflow-x-auto scroll-smooth'>
-                <fieldset className='flex w-max min-w-full items-center justify-start gap-5 px-2 py-4'>
+              <div ref={languageRowRef} className='min-w-0 flex-1 overflow-x-auto overscroll-contain scroll-smooth [touch-action:pan-y]'>
+                <fieldset className='flex w-max min-w-full items-center justify-start gap-3 px-1 py-4 sm:gap-5 sm:px-2'>
                   <legend className='sr-only'>Choose a translation language</legend>
 
                   {Object.entries(languages).map(([code,name]) => (
