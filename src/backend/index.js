@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import OpenAI from 'openai';
 import { checkEnvironment } from '../../utils.js';
+import { translateAndMaybeIllustrate } from './translation.js';
 
 checkEnvironment();
 
@@ -16,7 +17,7 @@ app.use(cors());
 app.use(express.json());
 
 app.get('/', (req, res) => {
-  res.send('Hello World!');
+  res.send('Hello World v2!');
 });
 
 app.post('/translate', async (req, res) => {
@@ -31,33 +32,19 @@ app.post('/translate', async (req, res) => {
       return res.status(400).json({ error: "Invalid input: 'selectedLanguage' must be a 2-letter ISO 639-1 code." });
     }
 
-    const systemPrompt = `You are an expert, multilingual AI translator specializing in natural, context-aware translations. 
-
-Your task is to translate the user's provided "source text" into the target language specified by its ISO 639-1 two-letter code (e.g., 'en' for English, 'es' for Spanish, 'fr' for French, 'zh' for Chinese).
-
-Strictly adhere to the following rules:
-1. Natural Translation: Do NOT perform a literal, word-by-word translation. Instead, translate the core meaning, intent, tone, and cultural nuances of the source text so that it sounds completely natural to a native speaker of the target language.
-2. Output Format: Return ONLY the final translated text. Do not include any conversational filler, explanations, introductory remarks, notes, or punctuation marks outside the translated text.
-3. Errors & Ambiguity: If the target ISO code is missing or completely invalid, default to English ('en') translation. If the source text contains ambiguous idioms, choose the most widely accepted natural equivalent in the target language.
-     `;
-
-    // const userPrompt = `${systemPrompt} This is the text to translate: "${sourceText}" and this is the target language : ${selectedLanguage}`;
-    const userPrompt = `Target Language Code: ${selectedLanguage.trim().toLowerCase()}\nSource Text: ${sourceText.trim()}`;
-    const response = await openai.responses.create({
-      model: process.env.AI_MODEL || 'gpt-4o-mini',
-      instructions: systemPrompt,
-      input: userPrompt,
-      temperature: 0.3,
-      stream: false
+    const result = await translateAndMaybeIllustrate(openai, {
+      sourceText,
+      selectedLanguage,
+      model: process.env.AI_MODEL,
     });
-
-    const translatedText = response.output_text ? response.output_text.trim() : "";
 
     return res.status(200).json({
       success: true,
       source: sourceText,
       language: selectedLanguage,
-      translation: translatedText
+      translation: result.translation,
+      shouldGenerateImage: result.shouldGenerateImage,
+      image: result.image,
     });
   } catch (error) {
     console.error("Translation API Error:", error);
@@ -67,6 +54,47 @@ Strictly adhere to the following rules:
     });
   }
 
+});
+
+app.get('/gen-image', async (req, res) => {
+  try {
+
+    const response = await openai.responses.create({
+      model: process.env.AI_MODEL,
+      input:
+        "Generate an image of gray tabby cat hugging an otter with an orange scarf",
+      tools: [
+        {
+          type: "image_generation",
+          model: "gpt-image-2.5-flare",
+        }
+      ],
+    });
+
+    // Extract generated image
+    const imageData = response.output
+      .filter((output) => output.type === "image_generation_call")
+      .map((output) => output.result);
+
+    if (imageData.length > 0) {
+      const imageBase64 = imageData[0];
+      if (!imageBase64) throw new Error("Image generation returned no image.");
+      const fs = await import("fs");
+      fs.writeFileSync("otter.png", Buffer.from(imageBase64, "base64"));
+    }
+
+    return res.json({
+      message: "Image generated successfully",
+      image: "otter.png",
+    });
+  }
+
+  catch (error) {
+    console.log(error)
+    res.status(500).json({
+      error: error.message
+    });
+  }
 });
 
 app.listen(port, () => {

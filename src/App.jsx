@@ -58,7 +58,8 @@ function App() {
 
       setMessages(prev => [...prev, {
         role: 'system',
-        content: data.translation
+        content: data.translation,
+        image: data.image
       }]);
 
     } catch(error){
@@ -104,7 +105,15 @@ function App() {
                 ${item.role === 'user' ? 'bg-green-400 rounded-l-xl' : 'bg-sky-800 rounded-r-xl  text-white'}
                 `}
                 >
-                  {item.content}
+                  <>
+                    <div className='italic font-normal mb-2'>Translation: {item.content}</div>
+                    {item.image && 
+                    <div>
+                      <p className='italic font-normal'>Illustrative image:</p>
+                      <img src={item.image} alt={`Illustration for ${item.content}`} className='mt-3 max-w-full rounded-lg' />
+                    </div>
+                    }
+                  </>
                 </div>
               </div>
             ))}
