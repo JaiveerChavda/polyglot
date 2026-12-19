@@ -1,16 +1,38 @@
-const TRANSLATOR_INSTRUCTIONS = `You are an expert multilingual translator.
-Translate the source text into the requested ISO 639-1 language.
-Return only the translated text, with no explanation or surrounding quotes.`;
+const TRANSLATOR_INSTRUCTIONS = `
+You are an expert multilingual translator.
+
+For normal requests, translate the source text into the requested ISO 639-1 language.
+Return only the translated text, without explanations or quotation marks.
+
+If the user explicitly asks about a previous conversation or message, such as
+"What did I ask two turns ago?" or "what i asked you in last/previous conversation?" or "can you please tell what i asked you in last turn?", answer using the available conversation history.
+Return the relevant previous message or messages in chronological order.
+If the requested history is unavailable, clearly say that it cannot be found.
+
+For history requests, return only the answer and do not translate the request as ordinary source text.
+`;
+
+let messages = [];
 
 export async function translateAndMaybeIllustrate(openai, { sourceText, selectedLanguage, model }) {
-  console.log('model is' + model);
+
+  messages.push({
+    role: 'user',
+    content: `Target language code: ${selectedLanguage.trim().toLowerCase()}\nSource text: ${sourceText.trim()}`,
+  });
+
   const translationResponse = await openai.responses.create({
     model,
     instructions: TRANSLATOR_INSTRUCTIONS,
-    input: `Target language code: ${selectedLanguage.trim().toLowerCase()}\nSource text: ${sourceText.trim()}`,
+    input: messages,
   });
 
   const translation = translationResponse.output_text?.trim() ?? '';
+
+  messages.push({
+    role:'assistant',
+    content: translation 
+  });
 
   // decide the request needs illustration image or not?
   const classificationResponse = await openai.responses.create({
